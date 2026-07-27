@@ -221,7 +221,7 @@ async function runSingleAttempt(
 		})
 		: undefined;
 	const { args, env: sharedEnv, tempDir, toolDiagnosticPath, capabilityAudit } = buildPiArgs({
-		baseArgs: ["--mode", "json", "-p"],
+		baseArgs: ["--mode", "json", "-p", "--no-approve"],
 		task,
 		sessionEnabled: shared.sessionEnabled,
 		sessionDir: options.sessionDir,

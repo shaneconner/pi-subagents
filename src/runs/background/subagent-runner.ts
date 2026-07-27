@@ -1168,7 +1168,7 @@ async function runSingleStep(
 			: undefined;
 		const { args, env, tempDir, toolDiagnosticPath, capabilityAudit: attemptCapabilityAudit } = buildPiArgs({
 			parentSessionId: step.parentSessionId,
-			baseArgs: ["--mode", "json", "-p"],
+			baseArgs: ["--mode", "json", "-p", "--no-approve"],
 			task,
 			sessionEnabled,
 			sessionDir,

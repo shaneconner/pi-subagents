@@ -161,7 +161,7 @@ export function resolveIntercomBridge(input: ResolveIntercomBridgeInput): Interc
 }
 
 export function applyIntercomBridgeToAgent(agent: AgentConfig, bridge: IntercomBridgeState): AgentConfig {
-	if (!bridge.active || !bridge.orchestratorTarget) return agent;
+	if (!bridge.active || !bridge.orchestratorTarget || agent.tools?.length === 0) return agent;
 
 	const bridgeTools = ["intercom", "contact_supervisor"];
 	const tools = agent.tools && agent.tools.length > 0

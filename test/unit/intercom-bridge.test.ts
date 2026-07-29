@@ -183,14 +183,16 @@ describe("applyIntercomBridgeToAgent", () => {
 		assert.match(updated.systemPrompt, /contact_supervisor/);
 	});
 
-	it("does not widen explicit empty or MCP-only builtin allowlists", () => {
-		const emptyTools = applyIntercomBridgeToAgent(makeAgent({ tools: [] }), activeBridge);
-		assert.deepEqual(emptyTools.tools, []);
-		assert.match(emptyTools.systemPrompt, /contact_supervisor/);
+	it("does not inject unavailable supervisor instructions into explicit zero-tool agents", () => {
+		const emptyAgent = makeAgent({ tools: [] });
+		const emptyTools = applyIntercomBridgeToAgent(emptyAgent, activeBridge);
+		assert.equal(emptyTools, emptyAgent);
+		assert.doesNotMatch(emptyTools.systemPrompt, /contact_supervisor/);
 
-		const mcpOnly = applyIntercomBridgeToAgent(makeAgent({ tools: [], mcpDirectTools: ["github/search_repositories"] }), activeBridge);
-		assert.deepEqual(mcpOnly.tools, []);
+		const mcpAgent = makeAgent({ tools: [], mcpDirectTools: ["github/search_repositories"] });
+		const mcpOnly = applyIntercomBridgeToAgent(mcpAgent, activeBridge);
+		assert.equal(mcpOnly, mcpAgent);
 		assert.deepEqual(mcpOnly.mcpDirectTools, ["github/search_repositories"]);
-		assert.match(mcpOnly.systemPrompt, /contact_supervisor/);
+		assert.doesNotMatch(mcpOnly.systemPrompt, /contact_supervisor/);
 	});
 });

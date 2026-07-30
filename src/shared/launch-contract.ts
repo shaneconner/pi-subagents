@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
+import * as path from "node:path";
 import type { AgentConfig } from "../agents/agents.ts";
 
 export const AGENT_DEFINITION_PROJECTION_VERSION = 1 as const;
@@ -70,6 +71,20 @@ export function projectAgentDefinition(agent: AgentConfig): Record<string, unkno
 
 export function agentDefinitionDigest(agent: AgentConfig): string {
 	return sha256(projectAgentDefinition(agent));
+}
+
+export function canonicalLaunchExtensionIdentities(extensions: string[] | undefined, cwd: string): string[] | undefined {
+	if (!extensions) return undefined;
+	return extensions.map((extensionPath) => {
+		const absolute = path.isAbsolute(extensionPath) ? extensionPath : path.resolve(cwd, extensionPath);
+		try {
+			return fs.realpathSync.native(absolute);
+		} catch {
+			// Missing launch inputs are rejected elsewhere. Keep a deterministic absolute
+			// identity here so preflight and execution still agree on the failed path.
+			return path.normalize(absolute);
+		}
+	});
 }
 
 export interface LaunchBindingInput {

@@ -272,6 +272,7 @@ async function runSingleAttempt(
 	const launchContractDigest = launchBindingDigest({
 		definitionDigest: agentDefinitionDigest(agent),
 		task: shared.originalTask ?? task,
+		context: options.context ?? agent.defaultContext ?? "fresh",
 		...(modelArg ? { model: modelArg } : {}),
 		modelCandidates: shared.modelCandidates,
 		...(resolvedThinking ? { thinking: resolvedThinking } : {}),

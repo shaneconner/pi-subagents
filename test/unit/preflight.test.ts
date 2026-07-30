@@ -153,6 +153,34 @@ Project prompt.
 		}
 	});
 
+	it("binds the resolved context mode into the launch digest", async () => {
+		const cwd = path.join(tempDir, "repo");
+		fs.mkdirSync(cwd, { recursive: true });
+		writeAgent(path.join(cwd, ".pi", "agents", "worker.md"), `---
+name: context-worker
+description: Context worker
+---
+Project prompt.
+`);
+		const fresh = await resolveSubagentLaunchContract({
+			agent: "context-worker",
+			cwd,
+			task: "Same task",
+			context: "fresh",
+			runId: "context-digest-test",
+		});
+		const fork = await resolveSubagentLaunchContract({
+			agent: "context-worker",
+			cwd,
+			task: "Same task",
+			context: "fork",
+			runId: "context-digest-test",
+		});
+		assert.equal(fresh.ok, true);
+		assert.equal(fork.ok, true);
+		assert.notEqual(fork.contract.launchContractDigest, fresh.contract.launchContractDigest);
+	});
+
 	it("changes definition and launch digests when selected agent content changes", async () => {
 		const cwd = path.join(tempDir, "repo");
 		fs.mkdirSync(cwd, { recursive: true });

@@ -1218,6 +1218,7 @@ async function runSingleStep(
 			actualLaunchContractDigest = launchBindingDigest({
 				definitionDigest: step.definitionDigest,
 				task: step.launchBindingTask ?? task,
+				context: step.context,
 				...(candidate ? { model: candidate } : {}),
 				modelCandidates: candidates,
 				...(resolveEffectiveThinking(candidate, step.thinking) ? { thinking: resolveEffectiveThinking(candidate, step.thinking) } : {}),

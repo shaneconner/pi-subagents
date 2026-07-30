@@ -1235,6 +1235,7 @@ export function executeAsyncSingle(
 	const launchContractDigest = launchBindingDigest({
 		definitionDigest: agentDefinitionDigest(agentConfig),
 		task,
+		context: params.context ?? agentConfig.defaultContext ?? "fresh",
 		...(model ? { model } : {}),
 		modelCandidates,
 		...(resolveEffectiveThinking(model, effectiveThinking) ? { thinking: resolveEffectiveThinking(model, effectiveThinking) } : {}),
@@ -1315,7 +1316,7 @@ export function executeAsyncSingle(
 						...(capabilityCeiling ? { capabilityCeiling } : {}),
 						agent,
 						task: taskWithOutputInstruction,
-						...(params.context ? { context: params.context } : {}),
+						context: params.context ?? agentConfig.defaultContext ?? "fresh",
 						cwd: runnerCwd,
 						model,
 						thinking: resolveEffectiveThinking(model, effectiveThinking),

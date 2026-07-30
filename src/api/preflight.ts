@@ -378,6 +378,7 @@ export async function resolveSubagentLaunchContract(input: SubagentLaunchContrac
 		diagnostics,
 		launchContractDigest: launchBindingDigest({
 			task: input.task ?? "",
+			context: input.context ?? agent.defaultContext ?? "fresh",
 			definitionDigest,
 			...(model ? { model } : {}),
 			modelCandidates,

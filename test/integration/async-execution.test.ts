@@ -1229,17 +1229,27 @@ describe("async execution utilities", { skip: !available ? "pi packages not avai
 		assert.match(parallelResult.content[0]?.text ?? "", /call subagent_wait\(\)/i);
 		assert.equal(startedEvent(parallelId).goal, "Do one");
 		const parallelResultPath = await waitForAsyncResultFile(parallelId, 10_000);
-		const parallelPayload = JSON.parse(fs.readFileSync(parallelResultPath, "utf-8")) as { agent?: string; mode?: string };
+		const parallelPayload = JSON.parse(fs.readFileSync(parallelResultPath, "utf-8")) as AsyncResultPayload;
+		const parallelStatus = JSON.parse(fs.readFileSync(path.join(ASYNC_DIR, parallelId, "status.json"), "utf-8")) as AsyncStatusPayload;
 		assert.equal(parallelPayload.mode, "parallel");
 		assert.equal(parallelPayload.agent, "parallel:worker+reviewer");
+		assert.equal(parallelPayload.results.length, 2);
+		for (let index = 0; index < 2; index++) {
+			assert.match(parallelPayload.results[index]?.launchContractDigest ?? "", /^[a-f0-9]{64}$/);
+			assert.equal(parallelStatus.steps?.[index]?.launchContractDigest, parallelPayload.results[index]?.launchContractDigest);
+		}
 
-		mockPi.onCall({ output: "chain done" });
+		mockPi.onCall({ output: "chain first" });
+		mockPi.onCall({ output: "chain final" });
 		const chainId = `async-handoff-chain-${Date.now().toString(36)}`;
 		const chainGoal = `Coordinate the complete workflow ${"goal ".repeat(30)}`;
 		const chainChildTask = `Do chained work ${"child ".repeat(15)}`;
 		const chainResult = executeAsyncChain(chainId, {
 			task: chainGoal,
-			chain: [{ agent: "worker", task: chainChildTask }],
+			chain: [
+				{ agent: "worker", task: chainChildTask },
+				{ agent: "worker", task: "Use prior result: {previous}" },
+			],
 			agents: [makeAgent("worker")],
 			...commonParams,
 		});
@@ -1251,8 +1261,12 @@ describe("async execution utilities", { skip: !available ? "pi packages not avai
 		const chainResultPath = await waitForAsyncResultFile(chainId, 10_000);
 		const chainPayload = JSON.parse(fs.readFileSync(chainResultPath, "utf-8")) as AsyncResultPayload;
 		const chainStatus = JSON.parse(fs.readFileSync(path.join(ASYNC_DIR, chainId, "status.json"), "utf-8")) as AsyncStatusPayload;
-		assert.match(chainPayload.results[0]?.launchContractDigest ?? "", /^[a-f0-9]{64}$/);
-		assert.equal(chainStatus.steps?.[0]?.launchContractDigest, chainPayload.results[0]?.launchContractDigest);
+		assert.equal(chainPayload.results.length, 2);
+		for (let index = 0; index < 2; index++) {
+			assert.match(chainPayload.results[index]?.launchContractDigest ?? "", /^[a-f0-9]{64}$/);
+			assert.equal(chainStatus.steps?.[index]?.launchContractDigest, chainPayload.results[index]?.launchContractDigest);
+		}
+		assert.notEqual(chainPayload.results[0]?.launchContractDigest, chainPayload.results[1]?.launchContractDigest);
 	});
 
 	it("fails background chains when requested extension tools are unavailable", { skip: !isAsyncAvailable() ? "jiti not available" : undefined }, async () => {

@@ -1248,7 +1248,11 @@ describe("async execution utilities", { skip: !available ? "pi packages not avai
 		const chainEvent = startedEvent(chainId);
 		assert.equal(chainEvent.task, chainChildTask.slice(0, 50));
 		assert.equal(chainEvent.goal, chainGoal.slice(0, 120));
-		await waitForAsyncResultFile(chainId, 10_000);
+		const chainResultPath = await waitForAsyncResultFile(chainId, 10_000);
+		const chainPayload = JSON.parse(fs.readFileSync(chainResultPath, "utf-8")) as AsyncResultPayload;
+		const chainStatus = JSON.parse(fs.readFileSync(path.join(ASYNC_DIR, chainId, "status.json"), "utf-8")) as AsyncStatusPayload;
+		assert.match(chainPayload.results[0]?.launchContractDigest ?? "", /^[a-f0-9]{64}$/);
+		assert.equal(chainStatus.steps?.[0]?.launchContractDigest, chainPayload.results[0]?.launchContractDigest);
 	});
 
 	it("fails background chains when requested extension tools are unavailable", { skip: !isAsyncAvailable() ? "jiti not available" : undefined }, async () => {
@@ -1383,6 +1387,8 @@ describe("async execution utilities", { skip: !available ? "pi packages not avai
 		assert.equal(status.sessionId, "session-123");
 		assert.equal(status.steps?.[0]?.acceptance?.status, "review-required");
 		assert.equal(status.steps?.[0]?.acceptance?.evidenceStatus, "checked");
+		assert.match(payload.results[0]?.launchContractDigest ?? "", /^[a-f0-9]{64}$/);
+		assert.equal(status.steps?.[0]?.launchContractDigest, payload.results[0]?.launchContractDigest);
 		const outputPath = path.join(tempDir, ".pi-subagents", "artifacts", "outputs", asyncId, "async-top-output.md");
 		const outputDeadline = Date.now() + 5_000;
 		while (!fs.existsSync(outputPath)) {

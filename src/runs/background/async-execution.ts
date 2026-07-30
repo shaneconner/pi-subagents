@@ -717,6 +717,10 @@ export function buildAsyncRunnerSteps(id: string, params: AsyncRunnerStepBuildPa
 			subagentOnlyExtensions: a.subagentOnlyExtensions,
 			mcpDirectTools: a.mcpDirectTools,
 			completionGuard: a.completionGuard,
+			...(flatIndex !== undefined ? {
+				definitionDigest: agentDefinitionDigest(a),
+				launchBindingTask: taskText,
+			} : {}),
 			systemPrompt,
 			systemPromptMode: a.systemPromptMode,
 			inheritProjectContext: a.inheritProjectContext,

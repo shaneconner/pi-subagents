@@ -1094,7 +1094,11 @@ async function runSingleStep(
 		: undefined);
 	const placeholderRegex = new RegExp(ctx.placeholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
 	let task = step.task.replace(placeholderRegex, () => ctx.previousOutput);
-	if (ctx.outputs) task = resolveOutputReferences(task, ctx.outputs);
+	let launchBindingTask = step.launchBindingTask?.replace(placeholderRegex, () => ctx.previousOutput);
+	if (ctx.outputs) {
+		task = resolveOutputReferences(task, ctx.outputs);
+		if (launchBindingTask !== undefined) launchBindingTask = resolveOutputReferences(launchBindingTask, ctx.outputs);
+	}
 	const taskForCompletionGuard = task;
 	if (step.effectiveAcceptance) {
 		const acceptancePrompt = formatAcceptancePrompt(step.effectiveAcceptance, { reportOptional: isAgentContractV1(step.agentContract) });
@@ -1217,7 +1221,7 @@ async function runSingleStep(
 			});
 			actualLaunchContractDigest = launchBindingDigest({
 				definitionDigest: step.definitionDigest,
-				task: step.launchBindingTask ?? task,
+				task: launchBindingTask ?? taskForCompletionGuard,
 				context: step.context,
 				...(candidate ? { model: candidate } : {}),
 				modelCandidates: candidates,
@@ -3426,6 +3430,7 @@ async function runSubagent(
 						statusPayload.steps[fi].transcriptPath = singleResult.transcriptPath ?? statusPayload.steps[fi].transcriptPath;
 						statusPayload.steps[fi].transcriptError = singleResult.transcriptError;
 						statusPayload.steps[fi].agentContract = singleResult.agentContract;
+						statusPayload.steps[fi].launchContractDigest = singleResult.launchContractDigest;
 						statusPayload.steps[fi].effects = singleResult.effects;
 						statusPayload.steps[fi].execution = singleResult.execution;
 						statusPayload.steps[fi].review = singleResult.review;
@@ -3759,6 +3764,7 @@ async function runSubagent(
 			statusPayload.steps[flatIndex].transcriptPath = singleResult.transcriptPath ?? statusPayload.steps[flatIndex].transcriptPath;
 			statusPayload.steps[flatIndex].transcriptError = singleResult.transcriptError;
 			statusPayload.steps[flatIndex].agentContract = singleResult.agentContract;
+			statusPayload.steps[flatIndex].launchContractDigest = singleResult.launchContractDigest;
 			statusPayload.steps[flatIndex].effects = singleResult.effects;
 			statusPayload.steps[flatIndex].execution = singleResult.execution;
 			statusPayload.steps[flatIndex].review = singleResult.review;

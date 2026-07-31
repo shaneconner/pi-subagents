@@ -181,6 +181,50 @@ Project prompt.
 		assert.notEqual(fork.contract.launchContractDigest, fresh.contract.launchContractDigest);
 	});
 
+	it("projects package-owned supervisor intercom augmentation when the host supplies its exact target", async () => {
+		const cwd = path.join(tempDir, "repo");
+		fs.mkdirSync(cwd, { recursive: true });
+		writeAgent(path.join(cwd, ".pi", "agents", "worker.md"), `---
+name: intercom-worker
+description: Intercom worker
+tools:
+  - read
+---
+Project prompt.
+`);
+		const withoutTarget = await resolveSubagentLaunchContract({
+			agent: "intercom-worker",
+			cwd,
+			task: "Same task",
+			context: "fresh",
+			runId: "intercom-digest-test",
+		});
+		const withTarget = await resolveSubagentLaunchContract({
+			agent: "intercom-worker",
+			cwd,
+			task: "Same task",
+			context: "fresh",
+			orchestratorIntercomTarget: "subagent-chat-session-a",
+			runId: "intercom-digest-test",
+		});
+		const otherTarget = await resolveSubagentLaunchContract({
+			agent: "intercom-worker",
+			cwd,
+			task: "Same task",
+			context: "fresh",
+			orchestratorIntercomTarget: "subagent-chat-session-b",
+			runId: "intercom-digest-test",
+		});
+		assert.equal(withoutTarget.ok, true);
+		assert.equal(withTarget.ok, true);
+		assert.equal(otherTarget.ok, true);
+		assert.deepEqual(withoutTarget.contract.tools.effectiveAllowlist, ["read"]);
+		assert.deepEqual(withTarget.contract.tools.effectiveAllowlist, ["read", "intercom", "contact_supervisor"]);
+		assert.notEqual(withTarget.contract.agent.definitionDigest, withoutTarget.contract.agent.definitionDigest);
+		assert.notEqual(withTarget.contract.launchContractDigest, withoutTarget.contract.launchContractDigest);
+		assert.notEqual(otherTarget.contract.launchContractDigest, withTarget.contract.launchContractDigest);
+	});
+
 	it("changes definition and launch digests when selected agent content changes", async () => {
 		const cwd = path.join(tempDir, "repo");
 		fs.mkdirSync(cwd, { recursive: true });

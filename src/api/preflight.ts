@@ -21,6 +21,8 @@ import { agentDefinitionDigest, AGENT_DEFINITION_PROJECTION_VERSION, canonicalLa
 import { ASYNC_DIR, RESULTS_DIR, TEMP_ROOT_DIR } from "../shared/types.ts";
 import { processTerminalCandidatePath, processTerminalPath } from "../runs/background/process-terminal.ts";
 import { nestedResultsPath } from "../runs/shared/nested-events.ts";
+import { loadConfig } from "../extension/config.ts";
+import { applyIntercomBridgeToAgent, resolveIntercomBridge } from "../intercom/intercom-bridge.ts";
 
 export const SUBAGENT_LAUNCH_CONTRACT_VERSION = 2 as const;
 
@@ -58,6 +60,8 @@ export interface SubagentLaunchContractInput {
 	artifacts?: boolean;
 	artifactDir?: ArtifactDirPreference;
 	parentSessionFile?: string | null;
+	/** Exact package supervisor target used to project package-owned intercom augmentation. */
+	orchestratorIntercomTarget?: string;
 	sessionRoot?: string;
 	sessionDir?: string;
 	runId?: string;
@@ -232,7 +236,14 @@ export async function resolveSubagentLaunchContract(input: SubagentLaunchContrac
 	if (matches.length > 1) {
 		return { ok: false, code: "ambiguous_agent", message: `Ambiguous agent: ${input.agent}`, diagnostics };
 	}
-	const agent = matches[0]!;
+	const discoveredAgent = matches[0]!;
+	const context = input.context ?? discoveredAgent.defaultContext ?? "fresh";
+	const intercomBridge = resolveIntercomBridge({
+		config: loadConfig().intercomBridge,
+		context,
+		orchestratorTarget: input.orchestratorIntercomTarget,
+	});
+	const agent = applyIntercomBridgeToAgent(discoveredAgent, intercomBridge);
 	const runId = input.runId ?? "preflight";
 	const skillInput = normalizeSkillInput(input.skill);
 	const outputOverride = normalizeSingleOutputOverride(input.output, agent.output);
@@ -325,7 +336,7 @@ export async function resolveSubagentLaunchContract(input: SubagentLaunchContrac
 			definitionDigest,
 			shadowedCandidates,
 		},
-		context: input.context ?? agent.defaultContext ?? "fresh",
+		context,
 		...(model ? { model } : {}),
 		modelCandidates,
 		...(resolveEffectiveThinking(model, effectiveThinkingConfig) ? { thinking: resolveEffectiveThinking(model, effectiveThinkingConfig) } : {}),
@@ -378,7 +389,7 @@ export async function resolveSubagentLaunchContract(input: SubagentLaunchContrac
 		diagnostics,
 		launchContractDigest: launchBindingDigest({
 			task: input.task ?? "",
-			context: input.context ?? agent.defaultContext ?? "fresh",
+			context,
 			definitionDigest,
 			...(model ? { model } : {}),
 			modelCandidates,

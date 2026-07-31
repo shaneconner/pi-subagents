@@ -25,6 +25,7 @@ import { registerSubagentCapabilityCeiling } from "../../src/api/capability-ceil
 import { resolveSubagentLaunchContract } from "../../src/api/preflight.ts";
 import { discoverAgents } from "../../src/agents/agents.ts";
 import { runSync } from "../../src/runs/foreground/execution.ts";
+import { applyIntercomBridgeToAgent, resolveIntercomBridge } from "../../src/intercom/intercom-bridge.ts";
 
 interface AsyncExecutionResult {
 	content: Array<{ text?: string }>;
@@ -470,6 +471,38 @@ describe("async execution utilities", { skip: !available ? "pi packages not avai
 		assert.equal(launch.details.launchContractDigest, preflight.contract.launchContractDigest);
 		assert.equal(payload.launchContractDigest, preflight.contract.launchContractDigest);
 		assert.equal(payload.results[0]?.launchContractDigest, preflight.contract.launchContractDigest);
+	});
+
+	it("matches intercom-augmented preflight and foreground execution digests", async () => {
+		const agentName = `intercom-contract-worker-${Date.now().toString(36)}`;
+		const task = "Compare package-owned supervisor augmentation.";
+		const target = "subagent-chat-contract-test";
+		const agentPath = path.join(tempDir, ".pi", "agents", `${agentName}.md`);
+		fs.mkdirSync(path.dirname(agentPath), { recursive: true });
+		fs.writeFileSync(agentPath, `---\nname: ${agentName}\ndescription: Intercom contract comparison worker\ntools:\n  - read\n---\n`, "utf-8");
+		const discovered = discoverAgents(tempDir).agents.find((agent) => agent.name === agentName);
+		assert.ok(discovered, "expected temporary agent definition to be discovered");
+		const bridge = resolveIntercomBridge({ config: undefined, context: "fresh", orchestratorTarget: target });
+		const augmented = applyIntercomBridgeToAgent(discovered, bridge);
+		const preflight = await resolveSubagentLaunchContract({
+			agent: agentName,
+			cwd: tempDir,
+			task,
+			context: "fresh",
+			orchestratorIntercomTarget: target,
+			runId: "intercom-contract-preflight",
+		});
+		assert.equal(preflight.ok, true);
+		assert.deepEqual(preflight.contract.tools.effectiveAllowlist, ["read", "intercom", "contact_supervisor"]);
+
+		mockPi.onCall({ output: "intercom contract comparison" });
+		const foreground = await runSync(tempDir, [augmented], agentName, task, {
+			runId: "intercom-contract-foreground",
+			acceptance: false,
+			context: "fresh",
+		});
+		assert.equal(foreground.exitCode, 0);
+		assert.equal(foreground.launchContractDigest, preflight.contract.launchContractDigest);
 	});
 
 	it("persists the actual launch digest in async status and result metadata", { skip: !isAsyncAvailable() ? "jiti not available" : undefined }, async () => {
